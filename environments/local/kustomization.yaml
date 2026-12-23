@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # firecracker branch: slim platform (Istio + observability) plus the
-# Firecracker host (GCP only: needs nested virtualization). KFP, MLflow, KubeRay and rl-bridge are main-only.
+# Firecracker host (needs KVM). KFP, MLflow, KubeRay and rl-bridge are main-only.
 resources:
   - ../../apps/istio-base/application.yaml
   - ../../apps/istiod/application.yaml
@@ -12,3 +12,14 @@ resources:
   - ../../apps/pyroscope/application.yaml
   - ../../apps/alloy/application.yaml
   - ../../apps/grafana/application.yaml
+  # Needs a kind node with /dev/kvm labelled firecracker=true (kindFirecracker
+  # in the infra repo).
+  - ../../apps/namespaces/firecracker.yaml
+  - ../../apps/firecracker/application.yaml
+patches:
+  # The Application pins the firecracker branch; follow this one instead.
+  - target: {kind: Application, name: firecracker}
+    patch: |-
+      - op: replace
+        path: /spec/source/targetRevision
+        value: firecracker-local
